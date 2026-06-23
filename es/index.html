@@ -2931,7 +2931,7 @@
                 <div class="preset-grid" id="grid-valores-preset"></div>
 
                 <div class="custom-input-box">
-                    <span class="currency-sym">R$</span>
+                    <span class="currency-sym">$</span>
                     <input type="number" id="input-customizado" placeholder="Otro Valor" oninput="handleCustomInput(this.value)" min="5" max="100000">
                 </div>
 
@@ -3673,16 +3673,16 @@
         // Donation Widget Preset Data
         const presetsData = {
             mensual: [
-                { value: 48, label: 'R$ 48', text: 'Apoyas **alimentación saludable** para niños y familias registradas.' },
-                { value: 80, label: 'R$ 80', text: 'Tu donación mensual fortalece el **apadrinamiento de huérfanos** y la acogida educativa.' },
-                { value: 105, label: 'R$ 105', text: 'Contribuyes a **colegios cristianos, universidades e instituciones técnicas**.' },
-                { value: 150, label: 'R$ 150', text: 'Financia **capacitación técnica** y preparación para el primer empleo.' }
+                { value: 48, label: '$ 48', text: 'Apoyas **alimentación saludable** para niños y familias registradas.' },
+                { value: 80, label: '$ 80', text: 'Tu donación mensual fortalece el **apadrinamiento de huérfanos** y la acogida educativa.' },
+                { value: 105, label: '$ 105', text: 'Contribuyes a **colegios cristianos, universidades e instituciones técnicas**.' },
+                { value: 150, label: '$ 150', text: 'Financia **capacitación técnica** y preparación para el primer empleo.' }
             ],
             unico: [
-                { value: 80, label: 'R$ 80', text: 'Apoya **alimentación saludable** y acogida de emergencia para familias vulnerables.' },
-                { value: 125, label: 'R$ 125', text: 'Contribuye con **salud y bienestar** en hospitales holísticos y acciones de cuidado.' },
-                { value: 250, label: 'R$ 250', text: 'Ayuda a proyectos de **vivienda digna** y sostenibilidad familiar.' },
-                { value: 600, label: 'R$ 600', text: 'Fortalece la expansión de AASIR hacia **capitales brasileñas y 100 naciones**.' }
+                { value: 80, label: '$ 80', text: 'Apoya **alimentación saludable** y acogida de emergencia para familias vulnerables.' },
+                { value: 125, label: '$ 125', text: 'Contribuye con **salud y bienestar** en hospitales holísticos y acciones de cuidado.' },
+                { value: 250, label: '$ 250', text: 'Ayuda a proyectos de **vivienda digna** y sostenibilidad familiar.' },
+                { value: 600, label: '$ 600', text: 'Fortalece la expansión de AASIR hacia **capitales brasileñas y 100 naciones**.' }
             ]
         };
 
@@ -3763,7 +3763,7 @@
                 return;
             }
             activeValue = parseFloat(val);
-            const valFormatted = parseFloat(val).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const valFormatted = formatDonationCurrency(val);
             let impactComment = '';
             if (activeInterval === 'mensual') {
                 impactComment = `Con tu donación recurrente de <strong>${valFormatted} mensuales</strong>, apoyas educación, salud, vivienda, alimentación y apadrinamiento de huérfanos.`;
@@ -3775,6 +3775,10 @@
 
         function formatMarkdownBold(text) {
             return text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        }
+
+        function formatDonationCurrency(value) {
+            return `$ ${Number(value).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
         }
 
         function setupZoomParallax() {
@@ -3871,7 +3875,7 @@
                 }
                 if (!res.ok) throw new Error('No se pudo registrar la donación de prueba.');
                 await loadPublicLedgerLogs();
-                alert(`¡Donación simulada registrada con éxito! Valor: R$ ${activeValue} (${activeInterval === 'mensual' ? 'mensual' : 'donación única'}). Consulta el registro en el Portal del Donante.`);
+                alert(`¡Donación simulada registrada con éxito! Valor: ${formatDonationCurrency(activeValue)} (${activeInterval === 'mensual' ? 'mensual' : 'donación única'}). Consulta el registro en el Portal del Donante.`);
                 actionBtn.innerHTML = 'Contribuir Ahora <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>';
                 actionBtn.disabled = false;
             } catch (err) {
@@ -4171,4 +4175,3 @@
     </script>
 </body>
 </html>
-
