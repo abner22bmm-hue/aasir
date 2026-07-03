@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal do Doador | AASIR</title>
+  <meta name="description" content="Acesse ou crie sua conta segura no Portal do Doador AASIR.">
+  <link rel="icon" href='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"%3E%3Crect width="32" height="32" rx="6" fill="%2300A3AD"/%3E%3Ctext x="16" y="21" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="%23fff"%3EA%3C/text%3E%3C/svg%3E'>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js" integrity="sha384-jP+y6mxch/vbLrNpx4basfv6ciZQuHwdRHgZGa6Mhja0Xm4p87ok2OQavTrRIGxH" crossorigin="anonymous"></script>
+  <script src="assets/supabase-config.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --ink: #101317;
+      --slate: #465260;
+      --muted: #657384;
+      --line: #dce4ec;
+      --accent: #446e4a;
+      --accent-strong: #345538;
+      --accent-soft: rgba(68, 110, 74, 0.1);
+      --danger: #b42318;
+      --danger-bg: #fff1f0;
+      --success: #0f7b55;
+      --success-bg: rgba(15, 123, 85, 0.1);
+      --shadow: 0 18px 56px rgba(16, 19, 23, 0.1);
+      --display: 'Lora', serif;
+      --body: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); color: var(--ink); font-family: var(--body); -webkit-font-smoothing: antialiased; }
+    body { min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+    }
+
+    .nav-shell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 5%;
+    }
+
+    .site-logo {
+      font-family: var(--display);
+      font-size: 1.55rem;
+      font-weight: 900;
+    }
+
+    .site-logo span { color: var(--accent); }
+
+    .back-link {
+      color: var(--slate);
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .back-link:hover,
+    .back-link:focus-visible {
+      color: var(--ink);
+      outline: none;
+    }
+
+    .auth-page {
+      min-height: calc(100vh - 65px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(360px, 460px);
+      gap: clamp(24px, 5vw, 72px);
+      align-items: center;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 46px 5%;
+    }
+
+    .intro {
+      display: grid;
+      gap: 22px;
+      max-width: 620px;
+    }
+
+    .intro h1 {
+      font-family: var(--display);
+      font-size: clamp(2.2rem, 5vw, 4.5rem);
+      line-height: 0.98;
+      text-wrap: balance;
+    }
+
+    .intro p {
+      max-width: 62ch;
+      color: var(--slate);
+      font-size: 1.08rem;
+      line-height: 1.58;
+      text-wrap: pretty;
+    }
+
+    .trust-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .trust-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 0 13px;
+      color: var(--slate);
+      font-weight: 800;
+    }
+
+    .check {
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-size: 0.8rem;
+      flex: 0 0 auto;
+    }
+
+    .auth-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-mark {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      margin-bottom: 18px;
+      font-family: var(--display);
+      font-weight: 900;
+    }
+
+    .card-heading {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .card-heading h2 {
+      font-family: var(--display);
+      font-size: 1.45rem;
+      line-height: 1.15;
+    }
+
+    .card-heading p {
+      color: var(--slate);
+      line-height: 1.45;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafc;
+      padding: 4px;
+      margin-bottom: 18px;
+    }
+
+    .tabs button {
+      min-height: 38px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--slate);
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .tabs button.active {
+      background: #fff;
+      color: var(--accent-strong);
+      box-shadow: 0 2px 8px rgba(16, 19, 23, 0.06);
+    }
+
+    .auth-form { display: none; gap: 14px; }
+    .auth-form.active { display: grid; }
+
+    .field { display: grid; gap: 6px; }
+
+    label {
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    input {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+      outline: none;
+    }
+
+    input::placeholder { color: #5d6a78; }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .consent {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 10px;
+      color: var(--slate);
+      font-size: 0.9rem;
+      line-height: 1.35;
+    }
+
+    .consent input {
+      min-height: auto;
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+    }
+
+    .primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--display);
+      font-size: 0.9rem;
+      font-weight: 850;
+      cursor: pointer;
+      transition: background 160ms ease, transform 160ms ease;
+    }
+
+    .primary:hover,
+    .primary:focus-visible {
+      outline: none;
+      background: var(--accent-strong);
+      transform: translateY(-1px);
+    }
+
+    .primary:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+      transform: none;
+    }
+
+    .link-button {
+      border: 0;
+      background: transparent;
+      color: var(--accent-strong);
+      font-weight: 850;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .link-button:hover,
+    .link-button:focus-visible {
+      outline: none;
+      text-decoration: underline;
+    }
+
+    .message {
+      display: none;
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-weight: 750;
+      line-height: 1.4;
+    }
+
+    .message.show { display: block; }
+    .message.error { border: 1px solid #fecaca; background: var(--danger-bg); color: var(--danger); }
+    .message.info { border: 1px solid rgba(68, 110, 74, 0.25); background: var(--accent-soft); color: var(--accent-strong); }
+    .message.success { border: 1px solid rgba(15, 123, 85, 0.28); background: var(--success-bg); color: var(--success); }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 20px 0;
+    }
+
+    .small-note {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .reset-panel {
+      display: none;
+      gap: 14px;
+    }
+
+    .reset-panel.active { display: grid; }
+
+    @media (max-width: 900px) {
+      .auth-page { grid-template-columns: 1fr; }
+      .intro { max-width: none; }
+      .trust-list { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      .nav-shell { padding: 14px 18px; }
+      .back-link { font-size: 0.86rem; }
+      .auth-page { padding: 30px 18px; }
+      .auth-card { padding: 22px; }
+      .intro h1 { font-size: 2.25rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="site-logo" href="/" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none; vertical-align: middle;"><img src="./imagens/logo-aasir.png" alt="Logo AASIR" style="height: 36px; width: auto; object-fit: contain;"><span>AASIR</span>.org</a>
+      <a class="back-link" href="/">Voltar ao site</a>
+    </div>
+  </header>
+
+  <main class="auth-page">
+    <section class="intro" aria-labelledby="introTitle">
+      <h1 id="introTitle">Acompanhe sua doacao com seguranca.</h1>
+      <p>Entre no Portal do Doador para ver historico, comprovantes e relatorios de impacto vinculados a sua conta AASIR.</p>
+      <div class="trust-list" aria-label="Recursos de seguranca">
+        <div class="trust-item"><span class="check">✓</span> Login protegido</div>
+        <div class="trust-item"><span class="check">✓</span> Confirmacao por e-mail</div>
+        <div class="trust-item"><span class="check">✓</span> Dados isolados por usuario</div>
+        <div class="trust-item"><span class="check">✓</span> Politicas RLS no Supabase</div>
+      </div>
+    </section>
+
+    <section class="auth-card" aria-labelledby="cardTitle">
+      <div class="card-mark" aria-hidden="true">A</div>
+      <div class="card-heading">
+        <h2 id="cardTitle">Portal do Doador</h2>
+        <p id="cardSubtitle">Use seu e-mail para acessar ou criar uma conta segura.</p>
+      </div>
+
+      <div class="tabs" id="tabs">
+        <button type="button" class="active" data-tab="login">Entrar</button>
+        <button type="button" data-tab="signup">Criar conta</button>
+      </div>
+
+      <p class="message" id="message" role="alert"></p>
+
+      <form class="auth-form active" id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginEmail">E-mail</label>
+          <input type="email" id="loginEmail" name="email" placeholder="seu@email.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="loginPassword">Senha</label>
+          <input type="password" id="loginPassword" name="password" placeholder="Sua senha" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="primary" id="loginButton">Entrar no portal</button>
+        <button type="button" class="link-button" id="forgotButton">Esqueci minha senha</button>
+      </form>
+
+      <form class="auth-form" id="signupForm" novalidate>
+        <div class="field">
+          <label for="signupName">Nome completo</label>
+          <input type="text" id="signupName" name="name" placeholder="Seu nome" autocomplete="name" maxlength="120" required>
+        </div>
+        <div class="field">
+          <label for="signupEmail">E-mail</label>
+          <input type="email" id="signupEmail" name="email" placeholder="seu@email.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="signupPassword">Senha</label>
+          <input type="password" id="signupPassword" name="password" placeholder="Minimo de 8 caracteres" autocomplete="new-password" minlength="8" required>
+        </div>
+        <label class="consent" for="signupConsent">
+          <input type="checkbox" id="signupConsent" required>
+          <span>Confirmo que quero criar uma conta no Portal do Doador e receber o e-mail de verificacao.</span>
+        </label>
+        <button type="submit" class="primary" id="signupButton">Criar conta segura</button>
+      </form>
+
+      <form class="reset-panel" id="resetForm" novalidate>
+        <div class="field">
+          <label for="newPassword">Nova senha</label>
+          <input type="password" id="newPassword" placeholder="Minimo de 8 caracteres" autocomplete="new-password" minlength="8" required>
+        </div>
+        <button type="submit" class="primary" id="resetButton">Salvar nova senha</button>
+      </form>
+
+      <hr class="divider">
+      <p class="small-note">Se o cadastro novo exigir verificacao, confirme o e-mail antes de tentar entrar. O portal so abre para sessoes autenticadas.</p>
+    </section>
+  </main>
+
+  <script>
+    let sb = null;
+
+    const tabs = document.getElementById("tabs");
+    const message = document.getElementById("message");
+    const loginForm = document.getElementById("loginForm");
+    const signupForm = document.getElementById("signupForm");
+    const resetForm = document.getElementById("resetForm");
+    const loginButton = document.getElementById("loginButton");
+    const signupButton = document.getElementById("signupButton");
+    const resetButton = document.getElementById("resetButton");
+    const cardSubtitle = document.getElementById("cardSubtitle");
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = "message show " + type;
+    }
+
+    function clearMessage() {
+      message.className = "message";
+      message.textContent = "";
+    }
+
+    function setLoading(button, loading, label) {
+      button.disabled = loading;
+      button.textContent = loading ? "Aguarde..." : label;
+    }
+
+    function isRecoveryUrl() {
+      return window.location.hash.includes("type=recovery") || window.location.search.includes("type=recovery");
+    }
+
+    function switchTab(tab) {
+      clearMessage();
+      document.querySelectorAll("[data-tab]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.tab === tab);
+      });
+      loginForm.classList.toggle("active", tab === "login");
+      signupForm.classList.toggle("active", tab === "signup");
+      resetForm.classList.remove("active");
+      tabs.style.display = "grid";
+      cardSubtitle.textContent = tab === "signup"
+        ? "Crie a conta e confirme o e-mail para liberar o acesso."
+        : "Use seu e-mail para acessar sua area segura.";
+    }
+
+    function showResetPanel() {
+      clearMessage();
+      tabs.style.display = "none";
+      loginForm.classList.remove("active");
+      signupForm.classList.remove("active");
+      resetForm.classList.add("active");
+      cardSubtitle.textContent = "Defina uma nova senha para continuar.";
+    }
+
+    async function boot() {
+      try {
+        sb = window.createAasirSupabaseClient();
+      } catch (error) {
+        showMessage(error.message, "error");
+        loginButton.disabled = true;
+        signupButton.disabled = true;
+        return;
+      }
+
+      if (isRecoveryUrl()) {
+        await sb.auth.getSession();
+        showResetPanel();
+        return;
+      }
+
+      const { data } = await sb.auth.getSession();
+      if (data.session) window.location.replace("/portal-doador/");
+    }
+
+    tabs.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-tab]");
+      if (!button) return;
+      switchTab(button.dataset.tab);
+    });
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage();
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      if (!email || !password) {
+        showMessage("Preencha e-mail e senha.", "error");
+        return;
+      }
+
+      setLoading(loginButton, true, "Entrar no portal");
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      setLoading(loginButton, false, "Entrar no portal");
+
+      if (error) {
+        showMessage("Nao foi possivel entrar. Verifique e-mail, senha e confirmacao da conta.", "error");
+        return;
+      }
+
+      window.location.replace("/portal-doador/");
+    });
+
+    signupForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage();
+
+      const fullName = document.getElementById("signupName").value.trim();
+      const email = document.getElementById("signupEmail").value.trim();
+      const password = document.getElementById("signupPassword").value;
+      const consent = document.getElementById("signupConsent").checked;
+
+      if (!fullName || !email || password.length < 8 || !consent) {
+        showMessage("Preencha todos os campos e use uma senha com pelo menos 8 caracteres.", "error");
+        return;
+      }
+
+      setLoading(signupButton, true, "Criar conta segura");
+      const { error } = await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName },
+          emailRedirectTo: window.location.origin + "/portal-doador/"
+        }
+      });
+      setLoading(signupButton, false, "Criar conta segura");
+
+      if (error) {
+        showMessage("Nao foi possivel criar a conta. Tente novamente ou use outro e-mail.", "error");
+        return;
+      }
+
+      signupForm.reset();
+      switchTab("login");
+      showMessage("Conta criada. Confira seu e-mail e clique no link de verificacao antes de entrar.", "success");
+    });
+
+    document.getElementById("forgotButton").addEventListener("click", async () => {
+      clearMessage();
+      const email = document.getElementById("loginEmail").value.trim();
+      if (!email) {
+        showMessage("Digite seu e-mail acima para receber o link de redefinicao.", "error");
+        return;
+      }
+
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + "/Login.html"
+      });
+
+      if (error) {
+        showMessage("Nao foi possivel enviar o e-mail de redefinicao.", "error");
+        return;
+      }
+
+      showMessage("Enviamos um link de redefinicao para " + email + ".", "info");
+    });
+
+    resetForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage();
+
+      const password = document.getElementById("newPassword").value;
+      if (password.length < 8) {
+        showMessage("A nova senha precisa ter pelo menos 8 caracteres.", "error");
+        return;
+      }
+
+      setLoading(resetButton, true, "Salvar nova senha");
+      const { error } = await sb.auth.updateUser({ password });
+      setLoading(resetButton, false, "Salvar nova senha");
+
+      if (error) {
+        showMessage("Nao foi possivel atualizar a senha. Abra novamente o link enviado por e-mail.", "error");
+        return;
+      }
+
+      showMessage("Senha atualizada. Voce ja pode acessar o portal.", "success");
+      window.setTimeout(() => window.location.replace("/portal-doador/"), 900);
+    });
+
+    boot();
+  </script>
+</body>
+</html>

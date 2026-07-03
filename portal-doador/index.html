@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Portal do Doador | AASIR</title>
+  <meta name="description" content="Area segura para doadores acompanharem doacoes, comprovantes e relatorios de impacto da AASIR.">
+  <link rel="icon" href='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"%3E%3Crect width="32" height="32" rx="6" fill="%2300A3AD"/%3E%3Ctext x="16" y="21" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="%23fff"%3EA%3C/text%3E%3C/svg%3E'>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js" integrity="sha384-jP+y6mxch/vbLrNpx4basfv6ciZQuHwdRHgZGa6Mhja0Xm4p87ok2OQavTrRIGxH" crossorigin="anonymous"></script>
+  <script src="../assets/supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="dashboard-extras.js"></script>
+  <script src="pdf-generator.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-subtle: #eef6f7;
+      --ink: #101317;
+      --slate: #465260;
+      --muted: #6b7786;
+      --line: #dce4ec;
+      --accent: #446e4a;
+      --accent-strong: #345538;
+      --accent-soft: rgba(68, 110, 74, 0.1);
+      --success: #0f8a5f;
+      --warning: #a86500;
+      --danger: #b42318;
+      --danger-bg: #fff1f0;
+      --shadow: 0 14px 42px rgba(16, 19, 23, 0.08);
+      --display: 'Lora', serif;
+      --body: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); color: var(--ink); font-family: var(--body); -webkit-font-smoothing: antialiased; }
+    body { min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+
+    .loading-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: var(--slate);
+      background: var(--bg);
+    }
+
+    .loading-box {
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid var(--line);
+      border-top-color: var(--accent);
+      border-radius: 999px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .app {
+      display: none;
+      min-height: 100vh;
+      grid-template-columns: 268px 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+      padding: 22px 18px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 26px;
+      font-family: var(--display);
+      font-size: 1.35rem;
+      font-weight: 900;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    .nav {
+      display: grid;
+      gap: 6px;
+    }
+
+    .nav button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 42px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--slate);
+      padding: 0 12px;
+      font-weight: 750;
+      cursor: pointer;
+      text-align: left;
+      transition: background 160ms ease, color 160ms ease;
+    }
+
+    .nav button:hover,
+    .nav button:focus-visible {
+      outline: none;
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .nav button.active {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      display: grid;
+      gap: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+    }
+
+    .identity {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .identity strong {
+      overflow: hidden;
+      font-weight: 800;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .identity span {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .signout {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--slate);
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 160ms ease, color 160ms ease;
+    }
+
+    .signout:hover,
+    .signout:focus-visible {
+      outline: none;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .main {
+      min-width: 0;
+      padding: 28px clamp(18px, 4vw, 46px) 46px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-family: var(--display);
+      font-size: 1.75rem;
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+
+    .subhead {
+      max-width: 70ch;
+      margin-top: 6px;
+      color: var(--slate);
+      line-height: 1.5;
+    }
+
+    .secure-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      border: 1px solid rgba(15, 138, 95, 0.24);
+      border-radius: 999px;
+      background: rgba(15, 138, 95, 0.08);
+      color: #0b6f4c;
+      padding: 0 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .metric {
+      padding: 18px;
+      box-shadow: none;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--display);
+      font-size: 1.55rem;
+      line-height: 1.1;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+      gap: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding: 16px 18px;
+    }
+
+    .panel-header h2 {
+      font-family: var(--display);
+      font-size: 1rem;
+    }
+
+    .panel-body { padding: 18px; }
+
+    .list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .row-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .row-item strong { font-weight: 850; }
+    .row-item p { color: var(--muted); line-height: 1.45; }
+
+    .amount {
+      color: var(--accent-strong);
+      font-family: var(--display);
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      border-radius: 999px;
+      padding: 0 9px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .status.paid,
+    .status.published { background: rgba(15, 138, 95, 0.1); color: var(--success); }
+    .status.pending { background: rgba(168, 101, 0, 0.12); color: var(--warning); }
+    .status.failed { background: var(--danger-bg); color: var(--danger); }
+
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: #fbfcfe;
+      padding: 20px;
+      color: var(--slate);
+      line-height: 1.5;
+    }
+
+    .impact-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .impact-item {
+      display: grid;
+      gap: 8px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
+    }
+
+    .impact-item:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .impact-item h3 {
+      font-family: var(--display);
+      font-size: 1rem;
+    }
+
+    .impact-item p {
+      color: var(--slate);
+      line-height: 1.55;
+    }
+
+    .button-link,
+    .primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      border-radius: 8px;
+      padding: 0 13px;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .button-link {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--slate);
+    }
+
+    .button-link:hover,
+    .button-link:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      color: var(--accent-strong);
+    }
+
+    .button-link:disabled {
+      cursor: not-allowed;
+      opacity: 0.62;
+    }
+
+    .primary {
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .primary:hover,
+    .primary:focus-visible {
+      outline: none;
+      background: var(--accent-strong);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    input {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .notice {
+      display: none;
+      margin-bottom: 14px;
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-weight: 750;
+      line-height: 1.4;
+    }
+
+    .notice.show { display: block; }
+    .notice.info { border: 1px solid rgba(68, 110, 74, 0.25); background: var(--accent-soft); color: var(--accent-strong); }
+    .notice.error { border: 1px solid #fecaca; background: var(--danger-bg); color: var(--danger); }
+    .notice.success { border: 1px solid rgba(15, 138, 95, 0.28); background: rgba(15, 138, 95, 0.09); color: var(--success); }
+
+    .mobile-top {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      padding: 14px 16px;
+    }
+
+    .mobile-top .brand { margin: 0; }
+
+    @media (max-width: 1020px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .nav {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .sidebar .brand { display: none; }
+      .sidebar-footer {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+      }
+      .mobile-top { display: flex; }
+      .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .main { padding: 22px 14px 34px; }
+      .topbar { display: grid; }
+      .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric-grid,
+      .form-grid { grid-template-columns: 1fr; }
+      .row-item { grid-template-columns: 1fr; }
+      .sidebar-footer { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-box">
+      <div class="spinner" aria-hidden="true"></div>
+      <strong>Validando acesso seguro...</strong>
+      <span id="loadingDetail">Conectando ao Supabase.</span>
+    </div>
+  </div>
+
+  <div class="mobile-top" id="mobileTop" hidden>
+    <a class="brand" href="/">
+      <img src="../imagens/logo-aasir.png" alt="Logo AASIR" style="height: 36px; width: auto; object-fit: contain;">
+      <span>AASIR.org</span>
+    </a>
+    <span class="secure-pill">Sessao segura</span>
+  </div>
+
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <img src="../imagens/logo-aasir.png" alt="Logo AASIR" style="height: 36px; width: auto; object-fit: contain;">
+        <span>AASIR.org</span>
+      </a>
+      <nav class="nav" aria-label="Navegacao do portal">
+        <button type="button" class="active" data-section="overview">Resumo</button>
+        <button type="button" data-section="donations">Doacoes</button>
+        <button type="button" data-section="impact">Impacto</button>
+        <button type="button" data-section="profile">Perfil</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="identity">
+          <strong id="donorName">Doador AASIR</strong>
+          <span id="donorEmail">carregando...</span>
+        </div>
+        <button type="button" class="signout" id="signoutBtn">Sair</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1 id="pageTitle">Portal do Doador</h1>
+          <p class="subhead" id="pageSubtitle">Acompanhe suas contribuicoes, comprovantes e relatorios publicados pela AASIR.</p>
+        </div>
+        <span class="secure-pill">Protegido por Supabase Auth</span>
+      </div>
+
+      <p class="notice" id="notice" role="status"></p>
+
+      <section class="section active" id="overview">
+        <div class="metric-grid">
+          <div class="panel metric"><span>Total doado</span><strong id="totalDonated">R$ 0,00</strong></div>
+          <div class="panel metric"><span>Doacoes registradas</span><strong id="donationCount">0</strong></div>
+          <div class="panel metric"><span>Ultima doacao</span><strong id="lastDonation">-</strong></div>
+          <div class="panel metric"><span>Comprovantes</span><strong id="receiptCount">0</strong></div>
+          <div class="panel metric"><span>Doadores unicos (30d)</span><strong id="donorsUnique">&mdash;</strong></div>
+          <div class="panel metric"><span>Doadores recorrentes (30d)</span><strong id="donorsRecurring">&mdash;</strong></div>
+        </div>
+        <div class="content-grid">
+          <article class="panel">
+            <div class="panel-header">
+              <h2>Atividade recente</h2>
+              <button type="button" class="button-link" data-section-jump="donations">Ver tudo</button>
+            </div>
+            <div class="panel-body">
+              <div class="list" id="recentDonations"></div>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-header">
+              <h2>Proximo passo</h2>
+            </div>
+            <div class="panel-body">
+              <div class="empty">
+                Suas doacoes aparecerao aqui assim que forem registradas no Supabase. Para publicar dados reais, use as tabelas protegidas por RLS descritas em <strong>supabase/schema.sql</strong>.
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="donations">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Historico de doacoes</h2>
+            <a class="primary" href="/#painel-doacoes">Fazer nova doacao</a>
+          </div>
+          <div class="panel-body">
+            <div class="list" id="donationsList"></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="section" id="impact">
+        <article class="panel" style="margin-bottom: 18px;">
+          <div class="panel-header">
+            <h2>Destinacao dos recursos</h2>
+          </div>
+          <div class="panel-body">
+            <div id="impactChart"></div>
+          </div>
+        </article>
+        <div class="content-grid">
+          <article class="panel">
+            <div class="panel-header">
+              <h2>Relatorios de impacto</h2>
+            </div>
+            <div class="panel-body">
+              <div class="impact-stack" id="impactReports"></div>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-header">
+              <h2>Documentos</h2>
+            </div>
+            <div class="panel-body">
+              <div class="list" id="documentsList"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="profile">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>Dados da conta</h2>
+          </div>
+          <div class="panel-body">
+            <form id="profileForm" class="form-grid">
+              <div class="field">
+                <label for="fullName">Nome completo</label>
+                <input id="fullName" name="fullName" autocomplete="name" maxlength="120">
+              </div>
+              <div class="field">
+                <label for="phone">Telefone</label>
+                <input id="phone" name="phone" autocomplete="tel" maxlength="32">
+              </div>
+              <div class="field full">
+                <label for="document">CPF/CNPJ</label>
+                <input id="document" name="document" autocomplete="off" maxlength="24">
+              </div>
+              <div class="field full">
+                <button type="submit" class="primary">Salvar perfil</button>
+              </div>
+            </form>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      sb: null,
+      user: null,
+      profile: null,
+      donations: [],
+      reports: [],
+      documents: []
+    };
+
+    const DOCUMENT_SIGNED_URL_TTL_SECONDS = 60;
+
+    const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+    const els = {
+      app: document.getElementById("app"),
+      loadingScreen: document.getElementById("loadingScreen"),
+      loadingDetail: document.getElementById("loadingDetail"),
+      mobileTop: document.getElementById("mobileTop"),
+      notice: document.getElementById("notice"),
+      donorName: document.getElementById("donorName"),
+      donorEmail: document.getElementById("donorEmail"),
+      totalDonated: document.getElementById("totalDonated"),
+      donationCount: document.getElementById("donationCount"),
+      lastDonation: document.getElementById("lastDonation"),
+      receiptCount: document.getElementById("receiptCount"),
+      recentDonations: document.getElementById("recentDonations"),
+      donationsList: document.getElementById("donationsList"),
+      impactReports: document.getElementById("impactReports"),
+      documentsList: document.getElementById("documentsList"),
+      profileForm: document.getElementById("profileForm")
+    };
+
+    function text(value, fallback = "") {
+      return value === null || value === undefined || value === "" ? fallback : String(value);
+    }
+
+    function parseAmount(value) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : 0;
+    }
+
+    function formatDate(value) {
+      if (!value) return "-";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? "-" : dateFmt.format(date);
+    }
+
+    function documentDigits(value) {
+      return text(value).replace(/\D/g, "");
+    }
+
+    function isMaskedDocument(value) {
+      return /^\*{7}\d{4}$/.test(value) || /^\*{10}\d{4}$/.test(value);
+    }
+
+    function isValidDocument(value) {
+      const digits = documentDigits(value);
+      return digits.length === 11 || digits.length === 14;
+    }
+
+    function showNotice(message, type = "info") {
+      els.notice.textContent = message;
+      els.notice.className = "notice show " + type;
+    }
+
+    function clearNotice() {
+      els.notice.className = "notice";
+      els.notice.textContent = "";
+    }
+
+    function emptyNode(message) {
+      const node = document.createElement("div");
+      node.className = "empty";
+      node.textContent = message;
+      return node;
+    }
+
+    function donationNode(item) {
+      const node = document.createElement("div");
+      node.className = "row-item";
+
+      const left = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = text(item.campaign, "Doacao AASIR");
+      const meta = document.createElement("p");
+      meta.textContent = `${formatDate(item.donated_at)} · ${text(item.payment_method, "Metodo nao informado")}`;
+      left.append(title, meta);
+
+      const right = document.createElement("div");
+      right.style.display = "grid";
+      right.style.justifyItems = "end";
+      right.style.gap = "6px";
+
+      const amount = document.createElement("span");
+      amount.className = "amount";
+      amount.textContent = money.format(parseAmount(item.amount));
+
+      const status = document.createElement("span");
+      status.className = "status " + text(item.status, "pending");
+      status.textContent = statusLabel(item.status);
+
+      right.append(amount, status);
+
+      if (item.status === "paid" && window.AasirReceipt) {
+        const receiptBtn = document.createElement("button");
+        receiptBtn.type = "button";
+        receiptBtn.className = "button-link";
+        receiptBtn.textContent = "Baixar Recibo Fiscal";
+        receiptBtn.addEventListener("click", () => window.AasirReceipt.generate(state.sb, state.user, item));
+        right.append(receiptBtn);
+      }
+
+      node.append(left, right);
+      return node;
+    }
+
+    function statusLabel(status) {
+      const labels = {
+        paid: "Confirmada",
+        pending: "Pendente",
+        failed: "Nao concluida",
+        published: "Publicado"
+      };
+      return labels[status] || "Em analise";
+    }
+
+    function renderDonations() {
+      const paidDonations = state.donations.filter((item) => item.status === "paid");
+      const total = paidDonations.reduce((sum, item) => sum + parseAmount(item.amount), 0);
+
+      els.totalDonated.textContent = money.format(total);
+      els.donationCount.textContent = String(state.donations.length);
+      els.lastDonation.textContent = state.donations[0] ? formatDate(state.donations[0].donated_at) : "-";
+      els.receiptCount.textContent = String(state.documents.length);
+
+      els.recentDonations.replaceChildren();
+      els.donationsList.replaceChildren();
+
+      const recent = state.donations.slice(0, 4);
+      if (recent.length === 0) {
+        els.recentDonations.append(emptyNode("Nenhuma doacao registrada para esta conta ainda."));
+      } else {
+        recent.forEach((item) => els.recentDonations.append(donationNode(item)));
+      }
+
+      if (state.donations.length === 0) {
+        els.donationsList.append(emptyNode("Quando uma doacao for registrada com o seu usuario, ela ficara disponivel aqui."));
+      } else {
+        state.donations.forEach((item) => els.donationsList.append(donationNode(item)));
+      }
+    }
+
+    function renderImpact() {
+      els.impactReports.replaceChildren();
+      els.documentsList.replaceChildren();
+
+      if (state.reports.length === 0) {
+        els.impactReports.append(emptyNode("Nenhum relatorio publicado no momento."));
+      } else {
+        state.reports.forEach((report) => {
+          const node = document.createElement("article");
+          node.className = "impact-item";
+          const title = document.createElement("h3");
+          title.textContent = text(report.title, "Relatorio de impacto");
+          const body = document.createElement("p");
+          body.textContent = text(report.summary, "Resumo indisponivel.");
+          const meta = document.createElement("span");
+          meta.className = "status published";
+          meta.textContent = formatDate(report.published_at);
+          node.append(title, body, meta);
+          els.impactReports.append(node);
+        });
+      }
+
+      if (state.documents.length === 0) {
+        els.documentsList.append(emptyNode("Nenhum comprovante ou documento liberado para esta conta ainda."));
+      } else {
+        state.documents.forEach((doc) => {
+          const node = document.createElement("div");
+          node.className = "row-item";
+          const left = document.createElement("div");
+          const title = document.createElement("strong");
+          title.textContent = text(doc.title, "Documento");
+          const meta = document.createElement("p");
+          meta.textContent = formatDate(doc.created_at);
+          left.append(title, meta);
+
+          const link = document.createElement("button");
+          link.type = "button";
+          link.className = "button-link";
+          link.textContent = "Abrir";
+          link.disabled = !doc.storage_path;
+          link.addEventListener("click", () => openDocument(doc, link));
+          node.append(left, link);
+          els.documentsList.append(node);
+        });
+      }
+    }
+
+    async function openDocument(doc, button) {
+      if (!state.sb || !doc.storage_path) {
+        showNotice("Documento indisponivel para esta conta.", "error");
+        return;
+      }
+
+      const originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = "Abrindo...";
+
+      const bucket = doc.storage_bucket || "donor-documents";
+      const { data, error } = await state.sb
+        .storage
+        .from(bucket)
+        .createSignedUrl(doc.storage_path, DOCUMENT_SIGNED_URL_TTL_SECONDS);
+
+      button.disabled = false;
+      button.textContent = originalText;
+
+      if (error || !data || !data.signedUrl) {
+        showNotice("Nao foi possivel abrir o documento com seguranca.", "error");
+        return;
+      }
+
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    }
+
+    function renderProfile() {
+      const name = text(state.profile && state.profile.full_name, state.user.user_metadata && state.user.user_metadata.full_name || "Doador AASIR");
+      els.donorName.textContent = name;
+      els.donorEmail.textContent = state.user.email;
+      document.getElementById("fullName").value = name === "Doador AASIR" ? "" : name;
+      document.getElementById("phone").value = text(state.profile && state.profile.phone);
+      const documentInput = document.getElementById("document");
+      documentInput.value = text(state.profile && state.profile.document);
+      documentInput.disabled = Boolean(state.profile && state.profile.document_verified);
+      documentInput.title = documentInput.disabled ? "Documento verificado pela AASIR." : "";
+    }
+
+    async function loadPortal() {
+      try {
+        state.sb = window.createAasirSupabaseClient();
+      } catch (error) {
+        els.loadingDetail.textContent = error.message;
+        return;
+      }
+
+      const { data: authData, error: authError } = await state.sb.auth.getUser();
+      if (authError || !authData.user) {
+        window.location.replace("/Login.html");
+        return;
+      }
+
+      state.user = authData.user;
+
+      await Promise.all([loadProfile(), loadDonations(), loadReports(), loadDocuments()]);
+
+      renderProfile();
+      renderDonations();
+      renderImpact();
+      if (window.AasirDashboardExtras) window.AasirDashboardExtras.init(state.sb, state.user);
+      els.loadingScreen.style.display = "none";
+      els.app.style.display = "grid";
+      els.mobileTop.hidden = false;
+    }
+
+    async function loadProfile() {
+      const { data, error } = await state.sb
+        .from("donor_profiles")
+        .select("full_name, phone, document, document_verified")
+        .eq("user_id", state.user.id)
+        .maybeSingle();
+
+      if (!error) state.profile = data;
+    }
+
+    async function loadDonations() {
+      const { data, error } = await state.sb
+        .from("donor_donations")
+        .select("id, amount, currency, campaign, payment_method, status, donated_at")
+        .eq("user_id", state.user.id)
+        .order("donated_at", { ascending: false })
+        .limit(100);
+
+      if (!error && Array.isArray(data)) state.donations = data;
+    }
+
+    async function loadReports() {
+      const { data, error } = await state.sb
+        .from("impact_reports")
+        .select("title, summary, published_at")
+        .eq("is_published", true)
+        .order("published_at", { ascending: false })
+        .limit(12);
+
+      if (!error && Array.isArray(data)) state.reports = data;
+    }
+
+    async function loadDocuments() {
+      const { data, error } = await state.sb
+        .from("donor_documents")
+        .select("id, title, storage_bucket, storage_path, created_at")
+        .eq("user_id", state.user.id)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (!error && Array.isArray(data)) state.documents = data;
+    }
+
+    document.querySelectorAll("[data-section]").forEach((button) => {
+      button.addEventListener("click", () => {
+        clearNotice();
+        const sectionId = button.dataset.section;
+        document.querySelectorAll("[data-section]").forEach((item) => item.classList.toggle("active", item === button));
+        document.querySelectorAll(".section").forEach((section) => section.classList.toggle("active", section.id === sectionId));
+      });
+    });
+
+    document.querySelectorAll("[data-section-jump]").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelector(`[data-section="${button.dataset.sectionJump}"]`).click();
+      });
+    });
+
+    document.getElementById("signoutBtn").addEventListener("click", async () => {
+      if (!state.sb) return;
+      await state.sb.auth.signOut();
+      window.location.replace("/Login.html");
+    });
+
+    els.profileForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearNotice();
+
+      const documentInput = document.getElementById("document");
+      const submittedDocument = documentInput.value.trim();
+      const currentDocument = text(state.profile && state.profile.document);
+      const payload = {
+        full_name: document.getElementById("fullName").value.trim(),
+        phone: document.getElementById("phone").value.trim()
+      };
+
+      if (!documentInput.disabled && submittedDocument !== currentDocument) {
+        if (submittedDocument && isMaskedDocument(submittedDocument)) {
+          showNotice("Para alterar CPF/CNPJ, informe o numero completo.", "error");
+          return;
+        }
+
+        if (submittedDocument && !isValidDocument(submittedDocument)) {
+          showNotice("Informe um CPF/CNPJ valido ou deixe o campo em branco.", "error");
+          return;
+        }
+
+        payload.document = submittedDocument || null;
+      }
+
+      const query = state.profile
+        ? state.sb
+          .from("donor_profiles")
+          .update(payload)
+          .eq("user_id", state.user.id)
+          .select("full_name, phone, document, document_verified")
+          .maybeSingle()
+        : state.sb
+          .from("donor_profiles")
+          .insert({ user_id: state.user.id, ...payload })
+          .select("full_name, phone, document, document_verified")
+          .single();
+
+      const { data, error } = await query;
+
+      if (error) {
+        showNotice("Nao foi possivel salvar o perfil. Verifique as politicas RLS do Supabase.", "error");
+        return;
+      }
+
+      state.profile = data || { ...state.profile, ...payload };
+      renderProfile();
+      showNotice("Perfil atualizado com seguranca.", "success");
+    });
+
+    loadPortal();
+  </script>
+</body>
+</html>

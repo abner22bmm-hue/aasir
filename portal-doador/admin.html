@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Não indexar: área administrativa interna -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel Admin | AASIR</title>
+  <meta name="description" content="Painel administrativo restrito para gestão de dados do Portal do Doador AASIR.">
+  <!-- Mesmo favicon inline do portal -->
+  <link rel="icon" href='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"%3E%3Crect width="32" height="32" rx="6" fill="%2300A3AD"/%3E%3Ctext x="16" y="21" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="%23fff"%3EA%3C/text%3E%3C/svg%3E'>
+  <!-- Mesmas fontes do portal: Archivo (display) + Source Sans 3 (corpo) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+  <!-- Supabase JS via CDN (mesma versão e integrity do portal) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/dist/umd/supabase.min.js" integrity="sha384-jP+y6mxch/vbLrNpx4basfv6ciZQuHwdRHgZGa6Mhja0Xm4p87ok2OQavTrRIGxH" crossorigin="anonymous"></script>
+  <script src="../assets/supabase-config.js"></script>
+
+  <style>
+    /* ─── Variáveis de design (idênticas ao portal/index.html) ─── */
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-subtle: #eef6f7;
+      --ink: #101317;
+      --slate: #465260;
+      --muted: #6b7786;
+      --line: #dce4ec;
+      --accent: #446e4a;
+      --accent-strong: #345538;
+      --accent-soft: rgba(68, 110, 74, 0.1);
+      --success: #0f8a5f;
+      --warning: #a86500;
+      --danger: #b42318;
+      --danger-bg: #fff1f0;
+      --shadow: 0 14px 42px rgba(16, 19, 23, 0.08);
+      --display: 'Lora', serif;
+      --body: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* ─── Reset mínimo (igual ao portal) ─── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); color: var(--ink); font-family: var(--body); -webkit-font-smoothing: antialiased; }
+    body { min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; }
+
+    /* ─── Tela de carregamento / validação ─── */
+    .loading-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: var(--slate);
+      background: var(--bg);
+    }
+
+    .loading-box {
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid var(--line);
+      border-top-color: var(--accent);
+      border-radius: 999px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Layout principal (sidebar + main) ─── */
+    .app {
+      display: none;
+      min-height: 100vh;
+      grid-template-columns: 268px 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+      padding: 22px 18px;
+    }
+
+    /* ─── Marca / logo ─── */
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 26px;
+      font-family: var(--display);
+      font-size: 1.35rem;
+      font-weight: 900;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    /* ─── Badge de função admin ─── */
+    .admin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(168, 101, 0, 0.3);
+      background: rgba(168, 101, 0, 0.09);
+      color: var(--warning);
+      padding: 0 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 20px;
+    }
+
+    /* ─── Navegação lateral ─── */
+    .nav {
+      display: grid;
+      gap: 6px;
+    }
+
+    .nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 42px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--slate);
+      padding: 0 12px;
+      font-weight: 750;
+      cursor: pointer;
+      text-align: left;
+      transition: background 160ms ease, color 160ms ease;
+    }
+
+    .nav a:hover,
+    .nav a:focus-visible {
+      outline: none;
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    /* ─── Rodapé da sidebar: identidade + botão sair ─── */
+    .sidebar-footer {
+      margin-top: auto;
+      display: grid;
+      gap: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+    }
+
+    .identity {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .identity strong {
+      overflow: hidden;
+      font-weight: 800;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .identity span {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Botão Sair — mesma classe do portal */
+    .signout {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--slate);
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 160ms ease, color 160ms ease;
+    }
+
+    .signout:hover,
+    .signout:focus-visible {
+      outline: none;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* ─── Área principal ─── */
+    .main {
+      min-width: 0;
+      padding: 28px clamp(18px, 4vw, 46px) 46px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-family: var(--display);
+      font-size: 1.75rem;
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+
+    .subhead {
+      max-width: 70ch;
+      margin-top: 6px;
+      color: var(--slate);
+      line-height: 1.5;
+    }
+
+    /* Pílula de sessão segura (igual ao portal) */
+    .secure-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      border: 1px solid rgba(168, 101, 0, 0.3);
+      border-radius: 999px;
+      background: rgba(168, 101, 0, 0.09);
+      color: var(--warning);
+      padding: 0 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* ─── Panel (card branco com borda) — mesma classe do portal ─── */
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding: 16px 18px;
+    }
+
+    .panel-header h2 {
+      font-family: var(--display);
+      font-size: 1rem;
+    }
+
+    .panel-body { padding: 18px; }
+
+    /* ─── Controle de mês ─── */
+    .month-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .month-row label {
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .month-row input[type="month"] {
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+      outline: none;
+      cursor: pointer;
+      max-width: 200px;
+    }
+
+    .month-row input[type="month"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* ─── Formulário de pilares ─── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    /* Campo individual (label + input) — mesma classe do portal */
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    /* Descrição secundária abaixo do label */
+    .field-hint {
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.4;
+      margin-top: -2px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+      outline: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* Estado de erro no input quando soma ≠ 100 */
+    input[type="number"].input-error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.1);
+    }
+
+    /* ─── Barra de soma em tempo real ─── */
+    .sum-bar-wrap {
+      grid-column: 1 / -1;
+      display: grid;
+      gap: 8px;
+    }
+
+    .sum-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sum-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--slate);
+    }
+
+    .sum-value {
+      font-family: var(--display);
+      font-size: 1.2rem;
+      font-weight: 900;
+      transition: color 200ms ease;
+    }
+
+    .sum-value.ok   { color: var(--success); }
+    .sum-value.warn { color: var(--warning); }
+    .sum-value.over { color: var(--danger); }
+
+    .sum-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .sum-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 200ms ease, background 200ms ease;
+    }
+
+    .sum-fill.ok   { background: var(--success); }
+    .sum-fill.warn { background: var(--warning); }
+    .sum-fill.over { background: var(--danger); }
+
+    /* ─── Notices (info / success / error) — mesmas classes do portal ─── */
+    .notice {
+      display: none;
+      margin-bottom: 14px;
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-weight: 750;
+      line-height: 1.4;
+    }
+
+    .notice.show { display: block; }
+    .notice.info    { border: 1px solid rgba(68, 110, 74, 0.25); background: var(--accent-soft); color: var(--accent-strong); }
+    .notice.error   { border: 1px solid #fecaca; background: var(--danger-bg); color: var(--danger); }
+    .notice.success { border: 1px solid rgba(15, 138, 95, 0.28); background: rgba(15, 138, 95, 0.09); color: var(--success); }
+
+    /* ─── Botões — mesmas classes do portal ─── */
+    .primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      border-radius: 8px;
+      padding: 0 20px;
+      font-weight: 850;
+      cursor: pointer;
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      transition: background 160ms ease;
+    }
+
+    .primary:hover:not(:disabled),
+    .primary:focus-visible:not(:disabled) {
+      outline: none;
+      background: var(--accent-strong);
+    }
+
+    .primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .button-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      border-radius: 8px;
+      padding: 0 13px;
+      font-weight: 850;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--slate);
+      transition: border-color 160ms ease, color 160ms ease;
+    }
+
+    .button-link:hover,
+    .button-link:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      color: var(--accent-strong);
+    }
+
+    /* ─── Tela de "acesso restrito" (não-admin logado) ─── */
+    .access-denied {
+      display: none;
+      min-height: 100vh;
+      place-items: center;
+      padding: 24px;
+      background: var(--bg);
+    }
+
+    .access-denied-box {
+      max-width: 400px;
+      width: 100%;
+      display: grid;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .access-denied-icon {
+      font-size: 2.4rem;
+      line-height: 1;
+    }
+
+    .access-denied-box h2 {
+      font-family: var(--display);
+      font-size: 1.4rem;
+    }
+
+    .access-denied-box p {
+      color: var(--slate);
+      line-height: 1.55;
+    }
+
+    .access-denied-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* ─── Responsivo ─── */
+    @media (max-width: 1020px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sidebar .brand { display: none; }
+      .sidebar-footer {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .main { padding: 22px 14px 34px; }
+      .topbar { display: grid; }
+      .form-grid { grid-template-columns: 1fr; }
+      .sidebar-footer { grid-template-columns: 1fr; }
+    }
+
+    /* Respeita preferência de movimento reduzido */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════════════════════════
+       TELA 1 — Loading: mostrada enquanto valida sessão e is_admin
+  ══════════════════════════════════════════════════════════ -->
+  <div class="loading-screen" id="loadingScreen" role="status" aria-live="polite">
+    <div class="loading-box">
+      <div class="spinner" aria-hidden="true"></div>
+      <strong>Validando acesso administrativo...</strong>
+      <span id="loadingDetail">Conectando ao Supabase.</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       TELA 2 — Acesso negado: usuário logado mas is_admin ≠ true
+  ══════════════════════════════════════════════════════════ -->
+  <div class="access-denied" id="accessDenied" role="alert">
+    <div class="access-denied-box">
+      <div class="access-denied-icon" aria-hidden="true">🔒</div>
+      <h2>Acesso restrito</h2>
+      <p>
+        Sua conta não possui permissão de administrador.
+        Se você acredita que isso é um engano, entre em contato com a equipe AASIR.
+      </p>
+      <div class="access-denied-actions">
+        <a href="./index.html" class="button-link">Voltar ao portal</a>
+        <button type="button" class="signout" id="signoutDenied" style="padding:0 16px;">Sair</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       TELA 3 — Painel Admin (visível só para is_admin = true)
+  ══════════════════════════════════════════════════════════ -->
+  <div class="app" id="app">
+
+    <!-- Sidebar de navegação -->
+    <aside class="sidebar">
+      <a class="brand" href="./index.html" title="Voltar ao portal">
+        <img src="../imagens/logo-aasir.png" alt="Logo AASIR" style="height: 36px; width: auto; object-fit: contain;">
+        <span>AASIR.org</span>
+      </a>
+
+      <!-- Badge que identifica visualmente a área admin -->
+      <div class="admin-badge" aria-label="Área administrativa">
+        ⚙ Painel Admin
+      </div>
+
+      <nav class="nav" aria-label="Navegação administrativa">
+        <a href="./index.html" class="button-link" style="width:100%;">← Portal do Doador</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="identity">
+          <strong id="adminName">Administrador</strong>
+          <span id="adminEmail">carregando...</span>
+        </div>
+        <button type="button" class="signout" id="signoutBtn">Sair</button>
+      </div>
+    </aside>
+
+    <!-- Conteúdo principal -->
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Distribuição de Impacto</h1>
+          <p class="subhead">
+            Defina a distribuição percentual por pilar para cada mês.
+            A soma dos quatro pilares deve ser exatamente <strong>100%</strong>.
+          </p>
+        </div>
+        <span class="secure-pill" aria-label="Sessão administrativa">⚙ Admin</span>
+      </div>
+
+      <!-- Notice de feedback global (sucesso / erro / info) -->
+      <p class="notice" id="notice" role="status" aria-live="polite"></p>
+
+      <!-- ── Painel de edição ── -->
+      <article class="panel">
+        <div class="panel-header">
+          <h2>Editar distribuição mensal</h2>
+        </div>
+        <div class="panel-body">
+
+          <!-- Seletor de mês -->
+          <div class="month-row">
+            <label for="monthPicker">Mês de referência:</label>
+            <input
+              type="month"
+              id="monthPicker"
+              aria-describedby="monthHint"
+              autocomplete="off"
+            >
+            <span id="monthHint" class="field-hint" style="font-size:0.8rem;color:var(--muted);">
+              Trocar carrega os dados já salvos do mês, se houver.
+            </span>
+          </div>
+
+          <!-- Notice do carregamento do mês (info quando não há dados) -->
+          <p class="notice" id="monthNotice" role="status" aria-live="polite" style="margin-bottom:18px;"></p>
+
+          <!-- Formulário dos 4 pilares -->
+          <form id="impactForm" novalidate aria-label="Distribuição de impacto por pilar">
+            <div class="form-grid">
+
+              <!-- Pilar 1: Acolhimento e Assistência Integral -->
+              <div class="field">
+                <label for="pctAcolhimento">Acolhimento e Assistência Integral (%)</label>
+                <input
+                  type="number"
+                  id="pctAcolhimento"
+                  name="porcentagem_acolhimento"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  placeholder="0.00"
+                  aria-describedby="sumHelp"
+                  required
+                >
+              </div>
+
+              <!-- Pilar 2: Capacitação e Geração de Renda -->
+              <div class="field">
+                <label for="pctCapacitacao">Capacitação e Geração de Renda (%)</label>
+                <input
+                  type="number"
+                  id="pctCapacitacao"
+                  name="porcentagem_capacitacao"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  placeholder="0.00"
+                  aria-describedby="sumHelp"
+                  required
+                >
+              </div>
+
+              <!-- Pilar 3: Desenvolvimento Comunitário e Família -->
+              <div class="field">
+                <label for="pctComunidade">Desenvolvimento Comunitário e Família (%)</label>
+                <input
+                  type="number"
+                  id="pctComunidade"
+                  name="porcentagem_comunidade"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  placeholder="0.00"
+                  aria-describedby="sumHelp"
+                  required
+                >
+              </div>
+
+              <!-- Pilar 4: Expansão e Gestão Institucional -->
+              <div class="field">
+                <label for="pctExpansao">Expansão e Gestão Institucional (%)</label>
+                <input
+                  type="number"
+                  id="pctExpansao"
+                  name="porcentagem_expansao"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  placeholder="0.00"
+                  aria-describedby="sumHelp"
+                  required
+                >
+              </div>
+
+              <!-- Barra de soma em tempo real -->
+              <div class="sum-bar-wrap">
+                <div class="sum-row">
+                  <span class="sum-label" id="sumHelp">Soma atual dos pilares:</span>
+                  <span class="sum-value warn" id="sumDisplay" aria-live="polite" aria-atomic="true">0.00%</span>
+                </div>
+                <div class="sum-track" aria-hidden="true">
+                  <div class="sum-fill warn" id="sumFill" style="width:0%;"></div>
+                </div>
+              </div>
+
+              <!-- Notice de validação da soma (aparece só quando ≠ 100) -->
+              <p class="notice error full" id="sumError" role="alert" aria-live="assertive">
+                A soma dos pilares deve ser exatamente 100%. Ajuste os valores antes de salvar.
+              </p>
+
+              <!-- Botão salvar (full-width, desabilitado até soma = 100) -->
+              <div class="field full" style="margin-top:4px;">
+                <button
+                  type="submit"
+                  class="primary"
+                  id="saveBtn"
+                  disabled
+                  aria-disabled="true"
+                >
+                  Salvar distribuição
+                </button>
+              </div>
+
+            </div>
+          </form>
+        </div>
+      </article>
+
+    </main>
+  </div><!-- /app -->
+
+
+  <script>
+    /* ════════════════════════════════════════════════════════════
+       Painel Admin — AASIR
+       Responsabilidades:
+         1. Validar sessão Supabase e checar is_admin no banco
+         2. Carregar distribuição existente ao trocar de mês
+         3. Validar soma === 100 em tempo real antes de habilitar salvar
+         4. Fazer upsert em distribuicao_impacto
+    ════════════════════════════════════════════════════════════ */
+
+    /* ─── Estado global da página ─── */
+    const state = {
+      sb: null,       // cliente Supabase
+      user: null,     // objeto User do Supabase Auth
+      saving: false   // trava para evitar duplo-clique
+    };
+
+    /* ─── Referências aos elementos do DOM ─── */
+    const els = {
+      loadingScreen: document.getElementById("loadingScreen"),
+      loadingDetail: document.getElementById("loadingDetail"),
+      accessDenied:  document.getElementById("accessDenied"),
+      app:           document.getElementById("app"),
+      adminName:     document.getElementById("adminName"),
+      adminEmail:    document.getElementById("adminEmail"),
+      signoutBtn:    document.getElementById("signoutBtn"),
+      signoutDenied: document.getElementById("signoutDenied"),
+      monthPicker:   document.getElementById("monthPicker"),
+      monthNotice:   document.getElementById("monthNotice"),
+      notice:        document.getElementById("notice"),
+      impactForm:    document.getElementById("impactForm"),
+      saveBtn:       document.getElementById("saveBtn"),
+      sumDisplay:    document.getElementById("sumDisplay"),
+      sumFill:       document.getElementById("sumFill"),
+      sumError:      document.getElementById("sumError"),
+      // Inputs dos quatro pilares
+      pctAcolhimento: document.getElementById("pctAcolhimento"),
+      pctCapacitacao:  document.getElementById("pctCapacitacao"),
+      pctComunidade:   document.getElementById("pctComunidade"),
+      pctExpansao:     document.getElementById("pctExpansao")
+    };
+
+    /* Lista dos inputs de pilar para iteração */
+    const PILAR_INPUTS = [
+      els.pctAcolhimento,
+      els.pctCapacitacao,
+      els.pctComunidade,
+      els.pctExpansao
+    ];
+
+    /* ─── Helpers de UI ─── */
+
+    /** Exibe notice global (info / success / error). */
+    function showNotice(message, type = "info") {
+      els.notice.textContent = message;
+      els.notice.className = "notice show " + type;
+    }
+
+    /** Remove notice global. */
+    function clearNotice() {
+      els.notice.className = "notice";
+      els.notice.textContent = "";
+    }
+
+    /** Exibe notice de mês. */
+    function showMonthNotice(message, type = "info") {
+      els.monthNotice.textContent = message;
+      els.monthNotice.className = "notice show " + type;
+    }
+
+    /** Remove notice de mês. */
+    function clearMonthNotice() {
+      els.monthNotice.className = "notice";
+      els.monthNotice.textContent = "";
+    }
+
+    /* ─── Helpers de data ─── */
+
+    /**
+     * Retorna o mês atual no formato "YYYY-MM" (para o input[type=month]).
+     */
+    function currentMonthValue() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm   = String(now.getMonth() + 1).padStart(2, "0");
+      return `${yyyy}-${mm}`;
+    }
+
+    /**
+     * Converte "YYYY-MM" para "YYYY-MM-01" (primeiro dia do mês).
+     * O banco usa date_trunc e espera o 1º dia como chave.
+     */
+    function toFirstOfMonth(monthValue) {
+      return `${monthValue}-01`;
+    }
+
+    /* ─── Lógica de soma e validação ─── */
+
+    /**
+     * Lê os quatro inputs, soma os valores e atualiza:
+     *   - display de texto e cor
+     *   - barra de progresso
+     *   - estado do botão Salvar
+     *   - aviso de erro de soma
+     * Retorna o valor arredondado da soma (2 casas decimais).
+     */
+    function recalcSum() {
+      const vals = PILAR_INPUTS.map((inp) => {
+        const v = parseFloat(inp.value);
+        return Number.isFinite(v) ? v : 0;
+      });
+
+      /* Arredonda para evitar problemas de ponto flutuante (ex.: 99.999999) */
+      const sum = Math.round((vals[0] + vals[1] + vals[2] + vals[3]) * 100) / 100;
+
+      /* Atualiza display numérico */
+      els.sumDisplay.textContent = sum.toFixed(2) + "%";
+
+      /* Define classe de cor conforme proximidade do alvo */
+      const isOk   = sum === 100;
+      const isOver = sum > 100;
+      const sumClass = isOk ? "ok" : isOver ? "over" : "warn";
+
+      els.sumDisplay.className = "sum-value " + sumClass;
+      els.sumFill.className    = "sum-fill "  + sumClass;
+
+      /* Largura da barra (máx. 100% visualmente) */
+      const barWidth = Math.min(sum, 100);
+      els.sumFill.style.width = barWidth + "%";
+
+      /* Borda vermelha nos inputs quando soma está errada */
+      PILAR_INPUTS.forEach((inp) => {
+        inp.classList.toggle("input-error", !isOk && inp.value !== "");
+      });
+
+      /* Exibe / oculta erro de soma */
+      if (!isOk) {
+        els.sumError.className = "notice error full show";
+        const diff = (100 - sum).toFixed(2);
+        if (sum < 100) {
+          els.sumError.textContent =
+            `A soma deve ser 100%. Ainda faltam ${diff}% para atingir o total.`;
+        } else {
+          els.sumError.textContent =
+            `A soma deve ser 100%. Está ${Math.abs(diff)}% acima do limite permitido.`;
+        }
+      } else {
+        els.sumError.className = "notice error full";
+        els.sumError.textContent = "";
+      }
+
+      /* Habilita / desabilita botão Salvar */
+      els.saveBtn.disabled    = !isOk || state.saving;
+      els.saveBtn.setAttribute("aria-disabled", String(!isOk || state.saving));
+
+      return sum;
+    }
+
+    /* Recalcula a soma sempre que qualquer input mudar */
+    PILAR_INPUTS.forEach((inp) => {
+      inp.addEventListener("input", recalcSum);
+    });
+
+    /* ─── Preenche o formulário com dados existentes ─── */
+
+    /**
+     * Dado um registro do banco, preenche os quatro inputs e recalcula.
+     */
+    function fillForm(data) {
+      els.pctAcolhimento.value = data.porcentagem_acolhimento  ?? "";
+      els.pctCapacitacao.value  = data.porcentagem_capacitacao  ?? "";
+      els.pctComunidade.value   = data.porcentagem_comunidade   ?? "";
+      els.pctExpansao.value     = data.porcentagem_expansao     ?? "";
+      recalcSum();
+    }
+
+    /**
+     * Limpa o formulário (ao trocar de mês sem dados salvos).
+     */
+    function resetForm() {
+      PILAR_INPUTS.forEach((inp) => { inp.value = ""; });
+      recalcSum();
+    }
+
+    /* ─── Carrega distribuição de um mês específico ─── */
+
+    /**
+     * Consulta distribuicao_impacto filtrando por mes_ano.
+     * Se encontrar, preenche o formulário. Se não, limpa.
+     */
+    async function loadMonth(monthValue) {
+      clearMonthNotice();
+      clearNotice();
+      resetForm();
+
+      if (!monthValue) return;
+
+      const mesAno = toFirstOfMonth(monthValue);
+
+      /* Consulta com .maybeSingle(): retorna null se não houver linha, sem erro */
+      const { data, error } = await state.sb
+        .from("distribuicao_impacto")
+        .select("porcentagem_acolhimento, porcentagem_capacitacao, porcentagem_comunidade, porcentagem_expansao")
+        .eq("mes_ano", mesAno)
+        .maybeSingle();
+
+      if (error) {
+        showMonthNotice(
+          "Não foi possível carregar os dados do mês selecionado. " + (error.message || ""),
+          "error"
+        );
+        return;
+      }
+
+      if (data) {
+        fillForm(data);
+        showMonthNotice("Dados do mês carregados. Edite e salve para atualizar.", "info");
+      } else {
+        showMonthNotice("Nenhum dado salvo para este mês. Preencha os campos para criar.", "info");
+      }
+    }
+
+    /* Dispara loadMonth ao trocar o seletor */
+    els.monthPicker.addEventListener("change", () => {
+      loadMonth(els.monthPicker.value);
+    });
+
+    /* ─── Salvar (upsert) ─── */
+
+    els.impactForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearNotice();
+
+      /* Validação defensiva no JS (o banco é a rede de segurança final) */
+      const sum = recalcSum();
+      if (sum !== 100) {
+        showNotice(
+          "A soma dos pilares deve ser exatamente 100% antes de salvar.",
+          "error"
+        );
+        return;
+      }
+
+      if (state.saving) return; /* evita duplo-envio */
+
+      /* Mês selecionado */
+      const monthValue = els.monthPicker.value;
+      if (!monthValue) {
+        showNotice("Selecione um mês de referência antes de salvar.", "error");
+        return;
+      }
+
+      state.saving = true;
+      els.saveBtn.disabled = true;
+      els.saveBtn.textContent = "Salvando...";
+
+      /* Monta payload para upsert */
+      const payload = {
+        mes_ano:                  toFirstOfMonth(monthValue),  // "YYYY-MM-01"
+        porcentagem_acolhimento:  parseFloat(els.pctAcolhimento.value),
+        porcentagem_capacitacao:   parseFloat(els.pctCapacitacao.value),
+        porcentagem_comunidade:    parseFloat(els.pctComunidade.value),
+        porcentagem_expansao:      parseFloat(els.pctExpansao.value),
+        atualizado_por:            state.user.id               // auditoria
+      };
+
+      /*
+       * upsert com onConflict: 'mes_ano'
+       * — insere se não existir, atualiza se já existir para aquele mês.
+       * O RLS do banco garante que apenas admins podem escrever.
+       */
+      const { error } = await state.sb
+        .from("distribuicao_impacto")
+        .upsert(payload, { onConflict: "mes_ano" });
+
+      state.saving = false;
+      els.saveBtn.textContent = "Salvar distribuição";
+      recalcSum(); /* reabilita botão se soma ainda = 100 */
+
+      if (error) {
+        /* Mensagens amigáveis para os erros mais comuns */
+        let msg = "Não foi possível salvar. Tente novamente.";
+        if (error.message) {
+          if (error.message.toLowerCase().includes("check")) {
+            msg = "O banco rejeitou os valores: verifique se a soma é exatamente 100% e se nenhum valor é negativo.";
+          } else if (error.message.toLowerCase().includes("rls") || error.code === "42501") {
+            msg = "Permissão negada pelo banco. Sua sessão pode ter expirado ou a política RLS não está ativa para admins.";
+          } else {
+            msg = "Erro do banco: " + error.message;
+          }
+        }
+        showNotice(msg, "error");
+        return;
+      }
+
+      showNotice(
+        `Distribuição de ${formatMonthLabel(monthValue)} salva com sucesso!`,
+        "success"
+      );
+    });
+
+    /* Formata "YYYY-MM" como "Mês/AAAA" em pt-BR */
+    function formatMonthLabel(monthValue) {
+      if (!monthValue) return "";
+      const [yyyy, mm] = monthValue.split("-");
+      const date = new Date(Number(yyyy), Number(mm) - 1, 1);
+      return date.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    }
+
+    /* ─── Sign-out ─── */
+
+    async function doSignOut() {
+      if (state.sb) await state.sb.auth.signOut();
+      window.location.replace("/Login.html");
+    }
+
+    els.signoutBtn.addEventListener("click", doSignOut);
+    els.signoutDenied.addEventListener("click", doSignOut);
+
+    /* ─── Boot: validação de sessão e permissão de admin ─── */
+
+    async function boot() {
+      /* 1. Inicializa cliente Supabase */
+      try {
+        state.sb = window.createAasirSupabaseClient();
+      } catch (err) {
+        els.loadingDetail.textContent = "Erro de configuração: " + err.message;
+        return;
+      }
+
+      /* 2. Verifica se há usuário autenticado */
+      els.loadingDetail.textContent = "Verificando sessão...";
+      const { data: authData, error: authError } = await state.sb.auth.getUser();
+
+      if (authError || !authData.user) {
+        /* Não logado → redireciona para login */
+        window.location.replace("/Login.html");
+        return;
+      }
+
+      state.user = authData.user;
+
+      /* 3. Verifica is_admin no banco (RLS é a garantia real; este check é UX) */
+      els.loadingDetail.textContent = "Verificando permissões de administrador...";
+      const { data: profile, error: profileError } = await state.sb
+        .from("donor_profiles")
+        .select("is_admin")
+        .eq("user_id", state.user.id)
+        .maybeSingle();
+
+      if (profileError) {
+        els.loadingDetail.textContent =
+          "Não foi possível verificar permissões: " + (profileError.message || "erro desconhecido");
+        return;
+      }
+
+      /* 4. Avalia resultado */
+      const isAdmin = profile && profile.is_admin === true;
+
+      /* Oculta loading em qualquer caso */
+      els.loadingScreen.style.display = "none";
+
+      if (!isAdmin) {
+        /* Usuário logado mas sem is_admin → tela de acesso negado */
+        els.accessDenied.style.display = "grid";
+        return;
+      }
+
+      /* 5. Usuário é admin → exibe o painel */
+      els.adminName.textContent  = state.user.user_metadata?.full_name || "Administrador";
+      els.adminEmail.textContent = state.user.email || "";
+
+      /* Define o mês corrente no seletor e carrega dados iniciais */
+      els.monthPicker.value = currentMonthValue();
+      await loadMonth(els.monthPicker.value);
+
+      /* Inicializa a barra de soma (começa em 0) */
+      recalcSum();
+
+      /* Torna o app visível */
+      els.app.style.display = "grid";
+    }
+
+    /* Inicia o fluxo de boot ao carregar a página */
+    boot();
+  </script>
+</body>
+</html>

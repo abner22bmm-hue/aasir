@@ -17,7 +17,7 @@
     <!-- Institutional typography: Archivo (display) & Source Sans 3 (body) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Source+Sans+3:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
     
     <style>
         /* =====================================================================
@@ -31,22 +31,22 @@
             --text-slate: #5A6472;
             --text-light: #8E9BAE;
             
-            --cyan-accent: #00A3AD;
-            --cyan-hover: #00828A;
-            --cyan-light: rgba(0, 163, 173, 0.05);
-            --cyan-glow: rgba(0, 163, 173, 0.15);
-            --cyan-soft: rgba(0, 163, 173, 0.08);
+            --cyan-accent: #446E4A;
+            --cyan-hover: #345538;
+            --cyan-light: rgba(68, 110, 74, 0.05);
+            --cyan-glow: rgba(68, 110, 74, 0.15);
+            --cyan-soft: rgba(68, 110, 74, 0.08);
             
             --red-urgency: #E52323;
             --red-hover: #C51D1D;
             --red-light: #FFF2F2;
             
             --border-clean: #E2E8F0;
-            --border-active: #00A3AD;
+            --border-active: #446E4A;
             
             --spring-transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            --font-display: 'Archivo', sans-serif;
-            --font-body: 'Source Sans 3', sans-serif;
+            --font-display: 'Lora', serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
         }
 
         /* Basic Resets */
@@ -160,7 +160,7 @@
             text-transform: uppercase;
             letter-spacing: 0.05em;
             cursor: pointer;
-            box-shadow: 0 4px 15px rgba(0, 163, 173, 0.2);
+            box-shadow: 0 4px 15px rgba(68, 110, 74, 0.2);
             transition: var(--spring-transition);
         }
 
@@ -585,7 +585,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            box-shadow: 0 8px 30px rgba(0, 163, 173, 0.3);
+            box-shadow: 0 8px 30px rgba(68, 110, 74, 0.3);
             transition: var(--spring-transition);
         }
         .hud-cta-primary:hover { background: var(--cyan-hover); transform: translateY(-2px); }
@@ -814,7 +814,7 @@
             border-color: var(--cyan-accent);
             background-color: var(--cyan-light);
             color: var(--cyan-accent);
-            box-shadow: 0 4px 15px rgba(0, 163, 173, 0.15);
+            box-shadow: 0 4px 15px rgba(68, 110, 74, 0.15);
         }
         .preset-pill:active { transform: scale(0.96); }
 
@@ -875,7 +875,7 @@
             align-items: center;
             justify-content: center;
             gap: 10px;
-            box-shadow: 0 5px 20px rgba(0, 163, 173, 0.2);
+            box-shadow: 0 5px 20px rgba(68, 110, 74, 0.2);
             transition: var(--spring-transition);
             will-change: transform;
         }
@@ -1146,7 +1146,7 @@
         .bloco03 .value-list li .value-icon {
             width: 28px; height: 28px;
             background: var(--cyan-light);
-            border: 1px solid rgba(0,163,173,0.18);
+            border: 1px solid rgba(68, 110, 74,0.18);
             border-radius: 50%;
             display: flex;
             align-items: center;
@@ -1180,8 +1180,8 @@
         }
 
         .bloco04 .step-number {
-            background: rgba(0,163,173,0.15);
-            border-color: rgba(0,163,173,0.2);
+            background: rgba(68, 110, 74,0.15);
+            border-color: rgba(68, 110, 74,0.2);
         }
 
         .bloco04 .step-content h4 {
@@ -1235,7 +1235,7 @@
         .bloco04 .step-number {
             width: 44px; height: 44px;
             background: var(--cyan-light);
-            border: 1px solid rgba(0,163,173,0.1);
+            border: 1px solid rgba(68, 110, 74,0.1);
             border-radius: 10px;
             display: flex;
             align-items: center;
@@ -1505,7 +1505,7 @@
         }
 
         .bloco06 .impact-panel:focus-visible {
-            outline: 3px solid rgba(0, 163, 173, 0.55);
+            outline: 3px solid rgba(68, 110, 74, 0.55);
             outline-offset: 4px;
         }
 
@@ -1580,7 +1580,7 @@
             height: 7px;
             border-radius: 50%;
             background: var(--cyan-accent);
-            box-shadow: 0 0 0 5px rgba(0, 163, 173, 0.18);
+            box-shadow: 0 0 0 5px rgba(68, 110, 74, 0.18);
         }
 
         .bloco06 .impact-copy h4 {
@@ -1651,13 +1651,13 @@
         .bento-item:hover {
             border-color: var(--cyan-accent);
             transform: translateY(-4px);
-            box-shadow: 0 15px 35px rgba(0, 163, 173, 0.05);
+            box-shadow: 0 15px 35px rgba(68, 110, 74, 0.05);
         }
 
         .bento-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
         .bento-card-icon {
             background: var(--cyan-light);
-            border: 1px solid rgba(0, 163, 173, 0.1);
+            border: 1px solid rgba(68, 110, 74, 0.1);
             color: var(--cyan-accent);
             width: 44px; height: 44px;
             border-radius: 8px;
@@ -1959,46 +1959,14 @@
     z-index: 20;
   }
 
-  /* animated rainbow border layer */
-  .donation-glow-wrap::before {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    border-radius: 15px;
-    background:
-      radial-gradient(
-        30% 30% at calc(var(--d-bg-x) * 1%) calc(var(--d-bg-y) * 1%),
-        hsl(calc(var(--d-hue) * 1deg) 100% 92%) 0%,
-        hsl(calc(var(--d-hue) * 1deg) 100% 78%) 22%,
-        hsl(calc(var(--d-hue) * 1deg) 100% 56%) 44%,
-        transparent 100%
-      ),
-      #16213e;
-    animation: d-hue-anim 4s linear infinite, d-bg-move 4s linear infinite;
-    z-index: -1;
-  }
+  /* ponytail: neon glow removed by request — keep wrap as plain positioning context */
+  .donation-glow-wrap::before,
+  .donation-glow-wrap::after,
+  .d-glow-orb { display: none !important; }
 
-  /* outer diffuse glow */
-  .donation-glow-wrap::after {
-    content: '';
-    position: absolute;
-    inset: -12px;
-    border-radius: 24px;
-    background: hsl(calc(var(--d-hue) * 1deg) 100% 58%);
-    filter: blur(20px);
-    animation: d-hue-anim 4s linear infinite;
-    z-index: -2;
-    opacity: 0.18;
-    transition: opacity 0.4s ease;
-  }
-  .donation-glow-wrap:hover::after { opacity: 0.32; }
-
-  /* card sits above all glow layers */
   .donation-glow-wrap .donation-card {
     position: relative;
     z-index: 1;
-    border-color: transparent !important;
-    box-shadow: 0 20px 45px rgba(0,0,0,0.06) !important;
   }
 
   /* orbiting glow orb */
@@ -2252,7 +2220,7 @@
 
   .card-hover-reveal:hover {
     transform: translateY(-8px);
-    box-shadow: 0 25px 50px -12px rgba(0, 163, 173, 0.15);
+    box-shadow: 0 25px 50px -12px rgba(68, 110, 74, 0.15);
     border-color: var(--cyan-accent);
   }
 
@@ -2287,7 +2255,7 @@
   }
   .card-hover-reveal:hover .card-hover-reveal-content {
     background: rgba(17, 17, 17, 0.85);
-    border-color: rgba(0, 163, 173, 0.3);
+    border-color: rgba(68, 110, 74, 0.3);
   }
   .card-hover-reveal-content h3 {
     color: white;
@@ -2571,7 +2539,7 @@
   .pilar-interactive-btn:hover {
     transform: translateY(-5px);
     border-color: var(--cyan-accent);
-    box-shadow: 0 20px 45px rgba(0, 163, 173, 0.08);
+    box-shadow: 0 20px 45px rgba(68, 110, 74, 0.08);
   }
   
   .pilar-interactive-btn.accent-crimson:hover {
@@ -2634,7 +2602,7 @@
   }
   
   .pilar-interactive-btn:hover .pilar-status-tag {
-    border-color: rgba(0, 163, 173, 0.3);
+    border-color: rgba(68, 110, 74, 0.3);
     color: var(--cyan-accent);
     background-color: var(--cyan-light);
   }
@@ -2773,9 +2741,7 @@
 
     <!-- Sticky Navigation -->
     <header class="nav-wrapper">
-        <div class="site-logo">
-            <a href="#"><span>AASIR</span>.org</a>
-        </div>
+        <div class="site-logo" style="display: flex; align-items: center;"><a href="#" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none;"><img src="../imagens/logo-aasir.png" alt="Logo AASIR" style="height: 38px; width: auto; object-fit: contain;"><span>AASIR</span>.org</a></div>
         <nav class="main-nav" aria-label="Navegación AASIR">
             <a href="#" class="nav-item active">Inicio</a>
             <div class="nav-item mega-menu-trigger">
@@ -3613,9 +3579,7 @@
     <footer class="site-footer">
         <div class="footer-grid">
             <div class="footer-brand">
-                <div class="site-logo">
-                    <a href="#"><span>AASIR</span>.org</a>
-                </div>
+                <div class="site-logo" style="display: flex; align-items: center;"><a href="#" style="display: inline-flex; align-items: center; gap: 10px; text-decoration: none;"><img src="../imagens/logo-aasir.png" alt="Logo AASIR" style="height: 38px; width: auto; object-fit: contain;"><span>AASIR</span>.org</a></div>
                 <p>ONG de impacto global dedicada a huérfanos, viudas, refugiados, inmigrantes y familias vulnerables con asistencia integral.</p>
             </div>
             
@@ -3987,7 +3951,7 @@
             const top = widget.getBoundingClientRect().top + window.pageYOffset - (window.innerHeight / 2) + (widget.offsetHeight / 2);
             window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
             widget.style.borderColor = 'var(--cyan-accent)';
-            widget.style.boxShadow = '0 0 30px rgba(0, 163, 173, 0.4)';
+            widget.style.boxShadow = '0 0 30px rgba(68, 110, 74, 0.4)';
             setTimeout(() => {
                 widget.style.borderColor = 'var(--border-clean)';
                 widget.style.boxShadow = '0 20px 45px rgba(0, 0, 0, 0.05)';
